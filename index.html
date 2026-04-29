@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>四捨五入でんたく</title>
+    <style>
+        /* 優しくて温かみのあるデザイン */
+        body {
+            /* 丸ゴシック体を優先して優しい印象に */
+            font-family: 'Hiragino Maru Gothic ProN', 'Rounded M+ 1c', 'Zen Maru Gothic', 'Meiryo', sans-serif;
+            background-color: #faf8f5; /* ミルキーホワイト */
+            color: #5c4d43; /* 優しいブラウン */
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 400px;
+            background-color: #ffffff;
+            padding: 30px 20px;
+            border-radius: 20px;
+            box-shadow: 0 4px 16px rgba(92, 77, 67, 0.05);
+            border: 2px solid #efeae1;
+        }
+
+        h1 {
+            font-size: 22px;
+            font-weight: 600;
+            margin-top: 0;
+            margin-bottom: 24px;
+            color: #5c4d43;
+            letter-spacing: 1px;
+        }
+
+        /* 画面表示部分 */
+        .display-area {
+            background-color: #f4f0ea; /* ライトベージュ */
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            min-height: 76px;
+            overflow-x: auto;
+            scrollbar-width: none; 
+            display: flex;
+            align-items: flex-end; 
+            justify-content: flex-end; 
+        }
+        .display-area::-webkit-scrollbar {
+            display: none; 
+        }
+
+        /* 各桁のコンテナ */
+        .digit-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 0 2px;
+            padding: 6px 4px;
+            border-radius: 8px;
+            transition: 0.2s;
+            flex-shrink: 0; 
+        }
+
+        .digit-container.selectable {
+            cursor: pointer;
+        }
+
+        .digit-container.selectable:hover {
+            background-color: #efeae1;
+        }
+
+        .digit-container.selected {
+            background-color: #f0a875; /* 優しいオレンジ */
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .digit-value {
+            font-size: 36px;
+            font-weight: 600;
+            line-height: 1;
+        }
+
+        .digit-label {
+            font-size: 12px;
+            color: #a89f98; /* ウォームグレー */
+            margin-top: 6px;
+            height: 14px;
+            font-weight: bold;
+        }
+
+        .digit-container.selected .digit-label {
+            color: #ffe8d9; /* 選択時のラベルを薄いオレンジに */
+        }
+
+        /* 変化した数字の色付け（コーラルレッドで優しく強調） */
+        .digit-container.result-colored .digit-value {
+            color: #e87a5d; 
+            font-weight: 700;
+        }
+        .digit-container.result-colored .digit-label {
+            color: #e87a5d;
+            opacity: 0.9;
+        }
+
+        /* 指示バナー（すべてのメインボタンを兼ねる） */
+        .instruction-banner {
+            border-radius: 16px;
+            margin-bottom: 20px;
+            font-size: 20px;
+            font-weight: bold;
+            box-sizing: border-box;
+            padding: 16px;
+            min-height: 60px; 
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            
+            /* 初期状態：未入力なので薄い色で非アクティブ感 */
+            background-color: #d2e0dd; 
+            color: #ffffff;
+            box-shadow: none;
+            cursor: default;
+        }
+        
+        .instruction-banner.clickable:active {
+            transform: scale(0.96);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1) !important;
+        }
+
+        /* 結果時のアクションボタンエリア（新設） */
+        .result-actions {
+            display: none;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        
+        .btn-action-half {
+            flex: 1;
+            font-family: inherit;
+            font-size: 18px;
+            font-weight: bold;
+            padding: 16px;
+            border-radius: 16px;
+            border: none;
+            cursor: pointer;
+            color: #ffffff;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-action-half:active {
+            transform: scale(0.96);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1) !important;
+        }
+
+        .btn-undo {
+            background-color: #a89f98; /* ウォームグレー */
+            box-shadow: 0 4px 12px rgba(168, 159, 152, 0.3);
+        }
+
+        .btn-clear-all {
+            background-color: #d96b6b; /* ソフトな赤 */
+            box-shadow: 0 4px 12px rgba(217, 107, 107, 0.3);
+        }
+
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            50% { transform: translateX(4px); }
+            75% { transform: translateX(-4px); }
+            100% { transform: translateX(0); }
+        }
+        .shake {
+            animation: shake 0.3s;
+        }
+
+        /* 電卓のボタン部分 */
+        .keypad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        button {
+            font-family: inherit;
+            font-size: 24px;
+            font-weight: 600;
+            padding: 16px;
+            border: none;
+            border-radius: 12px;
+            background-color: #f4f0ea; /* ボタンもライトベージュ */
+            color: #5c4d43;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button:active {
+            transform: scale(0.96);
+            background-color: #efeae1;
+        }
+
+        .btn-clear {
+            background-color: #fceced; /* 薄いピンク */
+            color: #d96b6b; /* ソフトな赤 */
+        }
+        .btn-clear:active {
+            background-color: #f7dbdc;
+        }
+
+        /* 結果表示部分 */
+        .result-area {
+            background-color: transparent;
+            padding: 10px 0 0 0;
+            display: none;
+            text-align: center;
+        }
+
+        .result-explain {
+            font-size: 16px;
+            color: #5c4d43;
+            background-color: #ffffff;
+            padding: 12px 20px;
+            border-radius: 12px;
+            display: inline-block;
+            border: 2px solid #efeae1;
+            box-shadow: 0 4px 12px rgba(92, 77, 67, 0.04);
+        }
+        
+        .result-explain b {
+            color: #e87a5d; /* 切り上げ・切り捨てを強調 */
+            font-size: 18px;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>四捨五入でんたく</h1>
+
+        <!-- 指示バナー（クリックで計算等） -->
+        <div class="instruction-banner clickable" id="banner" onclick="handleBannerClick()">
+            四捨五入する
+        </div>
+
+        <!-- 結果時のアクションボタン（もどす・クリア） -->
+        <div class="result-actions" id="result-actions">
+            <button class="btn-action-half btn-undo" onclick="undoCalculation()">もどす</button>
+            <button class="btn-action-half btn-clear-all" onclick="clearDisplay()">クリア</button>
+        </div>
+
+        <!-- 1. 数字を入力する画面 -->
+        <div class="display-area" id="display">
+            <!-- JavaScriptでここに数字と位が作られます -->
+        </div>
+
+        <!-- 電卓のボタン -->
+        <div class="keypad">
+            <button onclick="appendNumber(7)">7</button>
+            <button onclick="appendNumber(8)">8</button>
+            <button onclick="appendNumber(9)">9</button>
+            <button onclick="appendNumber(4)">4</button>
+            <button onclick="appendNumber(5)">5</button>
+            <button onclick="appendNumber(6)">6</button>
+            <button onclick="appendNumber(1)">1</button>
+            <button onclick="appendNumber(2)">2</button>
+            <button onclick="appendNumber(3)">3</button>
+            <button class="btn-clear" onclick="clearDisplay()">クリア</button>
+            <button onclick="appendNumber(0)">0</button>
+            <button onclick="appendDot()">.</button>
+        </div>
+
+        <!-- 3. 結果が出る場所 -->
+        <div class="result-area" id="result">
+            <!-- 四捨五入の理由（切り上げ/切り捨て） -->
+            <div class="result-explain" id="result-explain"></div>
+        </div>
+    </div>
+
+    <script>
+        // 画面の要素を取得
+        const display = document.getElementById('display');
+        const resultArea = document.getElementById('result');
+        const resultExplain = document.getElementById('result-explain');
+        const banner = document.getElementById('banner');
+
+        // アプリの状態管理
+        let currentInput = "0";
+        let mode = "input"; // 'input', 'select', 'result'
+        let selectedDigitIndex = -1;
+
+        // 色付けのための変数
+        let originalInput = "";
+        let targetPosForColor = 0;
+        let coloredIndices = [];
+
+        // 位のラベルデータ
+        const intLabels = ['一', '十', '百', '千', '万', '十万', '百万', '千万', '億', '十億', '百億', '千億', '兆'];
+        const decLabels = ['小1', '小2', '小3', '小4', '小5', '小6', '小7'];
+
+        // 数字ボタンを押したときの処理
+        function appendNumber(num) {
+            if (mode !== "input") return;
+            if (currentInput === "0") {
+                currentInput = num.toString();
+            } else {
+                currentInput += num.toString();
+            }
+            updateDisplay();
+            display.scrollLeft = display.scrollWidth;
+        }
+
+        // 小数点ボタンを押したときの処理
+        function appendDot() {
+            if (mode !== "input") return;
+            if (!currentInput.includes(".")) {
+                currentInput += ".";
+                updateDisplay();
+                display.scrollLeft = display.scrollWidth;
+            }
+        }
+
+        // クリアボタンを押したときの処理
+        function clearDisplay() {
+            currentInput = "0";
+            mode = "input";
+            selectedDigitIndex = -1;
+            coloredIndices = [];
+            
+            resultArea.style.display = 'none';
+            
+            // バナーを表示し、結果ボタンを隠す
+            document.getElementById('result-actions').style.display = 'none';
+            banner.style.display = 'flex';
+            
+            // テキストを戻す（色は updateDisplay で自動調整されます）
+            banner.innerHTML = "四捨五入する";
+            
+            disableKeypad(false);
+            updateDisplay();
+        }
+
+        // 桁の位置計算
+        function getPlaceLabelPos(index, dotIndex) {
+            if (index < dotIndex) {
+                return dotIndex - 1 - index;
+            } else if (index > dotIndex) {
+                return dotIndex - index;
+            }
+            return null;
+        }
+
+        // 位のラベル取得
+        function getPlaceLabel(index, dotIndex) {
+            let pos = getPlaceLabelPos(index, dotIndex);
+            if (pos !== null) {
+                if (pos >= 0) return intLabels[pos] || '';
+                if (pos < 0) return decLabels[Math.abs(pos) - 1] || '';
+            }
+            return '';
+        }
+
+        // 指定位置の文字取得
+        function getCharByPos(str, pos) {
+            let dIdx = str.indexOf('.');
+            if (dIdx === -1) dIdx = str.length;
+            if (pos >= 0) {
+                let idx = dIdx - 1 - pos;
+                if (idx >= 0 && idx < dIdx) return str[idx];
+            } else {
+                let idx = dIdx - pos;
+                if (idx > dIdx && idx < str.length) return str[idx];
+            }
+            return '0';
+        }
+
+        // 計算前の状態に戻す関数
+        function undoCalculation() {
+            currentInput = originalInput;
+            mode = "input";
+            selectedDigitIndex = -1;
+            coloredIndices = [];
+            
+            resultArea.style.display = 'none';
+            
+            // バナーを表示し、結果ボタンを隠す
+            document.getElementById('result-actions').style.display = 'none';
+            banner.style.display = 'flex';
+            
+            // テキストを戻す
+            banner.innerHTML = "四捨五入する";
+            
+            disableKeypad(false);
+            updateDisplay();
+        }
+
+        // 画面の数字と位を更新する
+        function updateDisplay() {
+            let html = "";
+            let dotIndex = currentInput.indexOf(".");
+            if (dotIndex === -1) dotIndex = currentInput.length;
+
+            for (let i = 0; i < currentInput.length; i++) {
+                const char = currentInput[i];
+                
+                if (char === ".") {
+                    html += `
+                        <div class="digit-container dot">
+                            <div class="digit-value">.</div>
+                            <div class="digit-label"></div>
+                        </div>`;
+                } else {
+                    const label = getPlaceLabel(i, dotIndex);
+                    
+                    let selectedClass = "";
+                    if (mode === "select" && i === selectedDigitIndex) {
+                        selectedClass = "selected";
+                    }
+                    
+                    const selectableClass = (mode === "select") ? "selectable" : "";
+                    const clickHandler = (mode === "select") ? `onclick="selectDigit(${i})"` : "";
+
+                    let colorClass = "";
+                    if (mode === "result" && coloredIndices.includes(i)) {
+                        colorClass = "result-colored";
+                    }
+
+                    html += `
+                        <div class="digit-container ${selectableClass} ${selectedClass} ${colorClass}" ${clickHandler}>
+                            <div class="digit-value">${char}</div>
+                            <div class="digit-label">${label}</div>
+                        </div>`;
+                }
+            }
+            display.innerHTML = html;
+
+            // --- 入力状態に応じてバナー（ボタン）の濃さを変える処理 ---
+            if (mode === "input") {
+                if (currentInput === "0" || currentInput === "") {
+                    // 入力がない時は色を薄くする
+                    banner.style.backgroundColor = "#d2e0dd";
+                    banner.style.color = "#ffffff";
+                    banner.style.boxShadow = "none";
+                    banner.classList.remove("clickable");
+                    banner.style.cursor = "default";
+                } else {
+                    // 入力がある時は色を濃くしてボタンとして目立たせる
+                    banner.style.backgroundColor = "#7abfb1";
+                    banner.style.color = "#ffffff";
+                    banner.style.boxShadow = "0 4px 12px rgba(122, 191, 177, 0.4)";
+                    banner.classList.add("clickable");
+                    banner.style.cursor = "pointer";
+                }
+            }
+        }
+
+        // キーパッドの有効・無効切り替え
+        function disableKeypad(disable) {
+            const btns = document.querySelectorAll('.keypad button:not(.btn-clear)');
+            btns.forEach(btn => {
+                btn.disabled = disable;
+                if (disable) {
+                    btn.style.opacity = "0.4";
+                    btn.style.cursor = "not-allowed";
+                } else {
+                    btn.style.opacity = "1";
+                    btn.style.cursor = "pointer";
+                }
+            });
+        }
+
+        // バナー（テロップ）をタップしたときの処理
+        function handleBannerClick() {
+            if (mode === "input") {
+                if (currentInput === "0" || currentInput === "") return;
+                
+                if (currentInput.endsWith(".")) {
+                    currentInput = currentInput.slice(0, -1);
+                }
+                
+                mode = "select";
+                selectedDigitIndex = -1;
+                
+                // 指示テロップのデザイン
+                banner.innerHTML = "四捨五入する数字をタップしてね";
+                banner.style.backgroundColor = "#fcf5d9"; // 優しい黄色
+                banner.style.color = "#9e7a2b";
+                banner.style.boxShadow = "none";
+                banner.classList.remove("clickable");
+                banner.style.cursor = "default";
+                
+                disableKeypad(true);
+                updateDisplay();
+
+            } else if (mode === "select") {
+                if (selectedDigitIndex === -1) {
+                    // エラー
+                    banner.innerHTML = "⚠️ 数字をタップして選んでね！";
+                    banner.style.backgroundColor = "#fceced";
+                    banner.style.color = "#d96b6b";
+                    
+                    banner.classList.add("shake");
+                    setTimeout(() => banner.classList.remove("shake"), 300);
+                    return;
+                }
+                executeRounding();
+
+            } else if (mode === "result") {
+                clearDisplay();
+            }
+        }
+
+        // 桁をタップしたときの処理
+        function selectDigit(index) {
+            if (mode !== "select") return;
+            selectedDigitIndex = index;
+            
+            // 計算ボタンのデザイン
+            banner.innerHTML = "👆 ここをタップして計算！";
+            banner.style.backgroundColor = "#f0a875"; // 優しいオレンジ
+            banner.style.color = "#ffffff";
+            banner.style.boxShadow = "0 4px 12px rgba(240, 168, 117, 0.4)";
+            banner.classList.add("clickable");
+            banner.style.cursor = "pointer";
+            
+            updateDisplay();
+        }
+
+        // 四捨五入ロジック
+        function executeRounding() {
+            const char = currentInput[selectedDigitIndex];
+            if (char === '.') return; 
+            
+            originalInput = currentInput;
+            let dotIndexForColor = currentInput.indexOf('.');
+            if (dotIndexForColor === -1) dotIndexForColor = currentInput.length;
+            targetPosForColor = getPlaceLabelPos(selectedDigitIndex, dotIndexForColor);
+            
+            const val = parseInt(char, 10);
+            const carry = val >= 5 ? 1 : 0; 
+            
+            if (carry === 1) {
+                resultExplain.innerHTML = `「${val}」は 5以上 だから <b>切り上げ</b>`;
+            } else {
+                resultExplain.innerHTML = `「${val}」は 4以下 だから <b>切り捨て</b>`;
+            }
+            
+            let leftPart = currentInput.substring(0, selectedDigitIndex); 
+            let resArray = [];
+            let currentCarry = carry;
+            
+            for (let i = leftPart.length - 1; i >= 0; i--) {
+                if (leftPart[i] === '.') {
+                    resArray.unshift('.');
+                    continue;
+                }
+                let d = parseInt(leftPart[i], 10) + currentCarry;
+                if (d >= 10) {
+                    d -= 10;
+                    currentCarry = 1;
+                } else {
+                    currentCarry = 0;
+                }
+                resArray.unshift(d.toString());
+            }
+            if (currentCarry > 0) resArray.unshift('1');
+            let resultLeft = resArray.join('');
+            
+            let resultRight = "";
+            let dotPassed = currentInput.indexOf('.') !== -1 && selectedDigitIndex > currentInput.indexOf('.');
+            
+            for (let i = selectedDigitIndex; i < currentInput.length; i++) {
+                if (currentInput[i] === '.') {
+                    dotPassed = true;
+                    break; 
+                }
+                if (!dotPassed) resultRight += "0";
+            }
+            
+            let finalResult = resultLeft + resultRight;
+            
+            if (finalResult.includes('.')) {
+                finalResult = finalResult.replace(/(.*\.[0-9]*?[1-9])0+$/, '$1').replace(/\.0+$/, '');
+            }
+            if (finalResult === "") finalResult = "0";
+            
+            coloredIndices = [];
+            let dotIdxNew = finalResult.indexOf('.');
+            if (dotIdxNew === -1) dotIdxNew = finalResult.length;
+            
+            for (let i = 0; i < finalResult.length; i++) {
+                if (finalResult[i] === '.') continue;
+                
+                let pos = getPlaceLabelPos(i, dotIdxNew);
+                
+                if (pos <= targetPosForColor) {
+                    coloredIndices.push(i);
+                } else {
+                    let oldChar = getCharByPos(originalInput, pos);
+                    if (oldChar !== finalResult[i]) {
+                        coloredIndices.push(i);
+                    }
+                }
+            }
+            
+            if (coloredIndices.length === 0) {
+                for (let i = finalResult.length - 1; i >= 0; i--) {
+                    if (finalResult[i] !== '.') {
+                        coloredIndices.push(i);
+                        break;
+                    }
+                }
+            }
+            
+            currentInput = finalResult;
+            mode = "result";
+            
+            selectedDigitIndex = -1;
+            updateDisplay();
+            
+            resultArea.style.display = "block";
+            
+            // バナーを隠し、2つのアクションボタン（もどす・クリア）を表示する
+            banner.style.display = "none";
+            document.getElementById('result-actions').style.display = "flex";
+        }
+        
+        updateDisplay();
+    </script>
+</body>
+</html>
