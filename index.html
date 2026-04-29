@@ -7,7 +7,6 @@
     <style>
         /* 優しくて温かみのあるデザイン */
         body {
-            /* 丸ゴシック体を優先して優しい印象に */
             font-family: 'Hiragino Maru Gothic ProN', 'Rounded M+ 1c', 'Zen Maru Gothic', 'Meiryo', sans-serif;
             background-color: #faf8f5; /* ミルキーホワイト */
             color: #5c4d43; /* 優しいブラウン */
@@ -35,6 +34,26 @@
             margin-bottom: 24px;
             color: #5c4d43;
             letter-spacing: 1px;
+        }
+
+        /* 計算式の履歴表示 */
+        .expression-display {
+            text-align: right;
+            min-height: 22px;
+            font-size: 16px;
+            color: #a89f98;
+            padding: 0 12px;
+            margin-bottom: 4px;
+            font-weight: 600;
+            overflow-x: auto;
+            white-space: nowrap;
+            scrollbar-width: none;
+        }
+        .expression-display::-webkit-scrollbar {
+            display: none;
+        }
+        .expression-display.error {
+            color: #d96b6b;
         }
 
         /* 画面表示部分 */
@@ -95,10 +114,10 @@
         }
 
         .digit-container.selected .digit-label {
-            color: #ffe8d9; /* 選択時のラベルを薄いオレンジに */
+            color: #ffe8d9;
         }
 
-        /* 変化した数字の色付け（コーラルレッドで優しく強調） */
+        /* 変化した数字の色付け */
         .digit-container.result-colored .digit-value {
             color: #e87a5d; 
             font-weight: 700;
@@ -108,7 +127,7 @@
             opacity: 0.9;
         }
 
-        /* 指示バナー（すべてのメインボタンを兼ねる） */
+        /* 指示バナー */
         .instruction-banner {
             border-radius: 16px;
             margin-bottom: 20px;
@@ -122,8 +141,6 @@
             align-items: center;
             justify-content: center;
             user-select: none;
-            
-            /* 初期状態：未入力なので薄い色で非アクティブ感 */
             background-color: #d2e0dd; 
             color: #ffffff;
             box-shadow: none;
@@ -135,7 +152,7 @@
             box-shadow: 0 2px 6px rgba(0,0,0,0.1) !important;
         }
 
-        /* 結果時のアクションボタンエリア（新設） */
+        /* 結果時のアクションボタンエリア */
         .result-actions {
             display: none;
             gap: 12px;
@@ -164,12 +181,12 @@
         }
 
         .btn-undo {
-            background-color: #a89f98; /* ウォームグレー */
+            background-color: #a89f98;
             box-shadow: 0 4px 12px rgba(168, 159, 152, 0.3);
         }
 
         .btn-clear-all {
-            background-color: #d96b6b; /* ソフトな赤 */
+            background-color: #d96b6b;
             box-shadow: 0 4px 12px rgba(217, 107, 107, 0.3);
         }
 
@@ -184,25 +201,25 @@
             animation: shake 0.3s;
         }
 
-        /* 電卓のボタン部分 */
+        /* 電卓のボタン部分（4列グリッド） */
         .keypad {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
             margin-bottom: 10px;
         }
 
         button {
             font-family: inherit;
-            font-size: 24px;
+            font-size: 22px;
             font-weight: 600;
-            padding: 16px;
+            padding: 14px 0;
             border: none;
             border-radius: 12px;
-            background-color: #f4f0ea; /* ボタンもライトベージュ */
+            background-color: #f4f0ea; /* ライトベージュ（数字ボタン） */
             color: #5c4d43;
             cursor: pointer;
-            transition: background-color 0.2s, transform 0.1s;
+            transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
         }
 
         button:active {
@@ -210,9 +227,36 @@
             background-color: #efeae1;
         }
 
+        /* 演算子ボタン */
+        .btn-op {
+            background-color: #fce4cc; /* 薄いピーチ */
+            color: #d4793f; /* 濃いめのオレンジ */
+        }
+        .btn-op:active {
+            background-color: #f9d4b4;
+        }
+        .btn-op.active {
+            background-color: #f0a875; /* 選択中はビビッドなオレンジ */
+            color: #ffffff;
+            box-shadow: 0 0 0 3px rgba(240, 168, 117, 0.3);
+        }
+
+        /* イコールボタン */
+        .btn-equals {
+            background-color: #7abfb1; /* バナーと同じティール */
+            color: #ffffff;
+            font-size: 26px;
+            box-shadow: 0 4px 12px rgba(122, 191, 177, 0.3);
+        }
+        .btn-equals:active {
+            background-color: #6ab0a2;
+        }
+
+        /* クリアボタン（横長で全幅） */
         .btn-clear {
             background-color: #fceced; /* 薄いピンク */
-            color: #d96b6b; /* ソフトな赤 */
+            color: #d96b6b;
+            grid-column: span 4;
         }
         .btn-clear:active {
             background-color: #f7dbdc;
@@ -238,7 +282,7 @@
         }
         
         .result-explain b {
-            color: #e87a5d; /* 切り上げ・切り捨てを強調 */
+            color: #e87a5d;
             font-size: 18px;
         }
 
@@ -249,7 +293,7 @@
     <div class="container">
         <h1>四捨五入でんたく</h1>
 
-        <!-- 指示バナー（クリックで計算等） -->
+        <!-- 指示バナー（四捨五入する/計算する） -->
         <div class="instruction-banner clickable" id="banner" onclick="handleBannerClick()">
             四捨五入する
         </div>
@@ -260,30 +304,40 @@
             <button class="btn-action-half btn-clear-all" onclick="clearDisplay()">クリア</button>
         </div>
 
-        <!-- 1. 数字を入力する画面 -->
+        <!-- 計算式の履歴 -->
+        <div class="expression-display" id="expression"></div>
+
+        <!-- 数字を表示する画面 -->
         <div class="display-area" id="display">
-            <!-- JavaScriptでここに数字と位が作られます -->
         </div>
 
         <!-- 電卓のボタン -->
         <div class="keypad">
+            <button class="btn-clear" onclick="clearDisplay()">クリア</button>
+
             <button onclick="appendNumber(7)">7</button>
             <button onclick="appendNumber(8)">8</button>
             <button onclick="appendNumber(9)">9</button>
+            <button class="btn-op" data-op="÷" onclick="appendOperator('÷')">÷</button>
+
             <button onclick="appendNumber(4)">4</button>
             <button onclick="appendNumber(5)">5</button>
             <button onclick="appendNumber(6)">6</button>
+            <button class="btn-op" data-op="×" onclick="appendOperator('×')">×</button>
+
             <button onclick="appendNumber(1)">1</button>
             <button onclick="appendNumber(2)">2</button>
             <button onclick="appendNumber(3)">3</button>
-            <button class="btn-clear" onclick="clearDisplay()">クリア</button>
+            <button class="btn-op" data-op="-" onclick="appendOperator('-')">-</button>
+
             <button onclick="appendNumber(0)">0</button>
             <button onclick="appendDot()">.</button>
+            <button class="btn-equals" onclick="equals()">=</button>
+            <button class="btn-op" data-op="+" onclick="appendOperator('+')">+</button>
         </div>
 
-        <!-- 3. 結果が出る場所 -->
+        <!-- 結果が出る場所 -->
         <div class="result-area" id="result">
-            <!-- 四捨五入の理由（切り上げ/切り捨て） -->
             <div class="result-explain" id="result-explain"></div>
         </div>
     </div>
@@ -291,6 +345,7 @@
     <script>
         // 画面の要素を取得
         const display = document.getElementById('display');
+        const expressionDisplay = document.getElementById('expression');
         const resultArea = document.getElementById('result');
         const resultExplain = document.getElementById('result-explain');
         const banner = document.getElementById('banner');
@@ -299,6 +354,12 @@
         let currentInput = "0";
         let mode = "input"; // 'input', 'select', 'result'
         let selectedDigitIndex = -1;
+
+        // 計算機能用の状態
+        let previousValue = null;
+        let pendingOperator = null;
+        let waitingForNewInput = false;
+        let calculationHistory = "";
 
         // 色付けのための変数
         let originalInput = "";
@@ -309,10 +370,14 @@
         const intLabels = ['一', '十', '百', '千', '万', '十万', '百万', '千万', '億', '十億', '百億', '千億', '兆'];
         const decLabels = ['小1', '小2', '小3', '小4', '小5', '小6', '小7'];
 
-        // 数字ボタンを押したときの処理
+        // ===== 数字・小数点の入力 =====
         function appendNumber(num) {
             if (mode !== "input") return;
-            if (currentInput === "0") {
+            clearError();
+            if (waitingForNewInput) {
+                currentInput = num.toString();
+                waitingForNewInput = false;
+            } else if (currentInput === "0") {
                 currentInput = num.toString();
             } else {
                 currentInput += num.toString();
@@ -321,9 +386,16 @@
             display.scrollLeft = display.scrollWidth;
         }
 
-        // 小数点ボタンを押したときの処理
         function appendDot() {
             if (mode !== "input") return;
+            clearError();
+            if (waitingForNewInput) {
+                currentInput = "0.";
+                waitingForNewInput = false;
+                updateDisplay();
+                display.scrollLeft = display.scrollWidth;
+                return;
+            }
             if (!currentInput.includes(".")) {
                 currentInput += ".";
                 updateDisplay();
@@ -331,27 +403,138 @@
             }
         }
 
-        // クリアボタンを押したときの処理
+        // ===== 演算子の入力 =====
+        function appendOperator(op) {
+            if (mode !== "input") return;
+            clearError();
+
+            // 末尾に「.」があれば取り除く
+            if (currentInput.endsWith(".")) {
+                currentInput = currentInput.slice(0, -1);
+            }
+
+            // すでに保留中の演算があれば、まず計算する
+            if (previousValue !== null && pendingOperator !== null && !waitingForNewInput) {
+                const result = calculate(previousValue, currentInput, pendingOperator);
+                if (result === "エラー") {
+                    handleError();
+                    return;
+                }
+                currentInput = result;
+            }
+
+            previousValue = currentInput;
+            pendingOperator = op;
+            waitingForNewInput = true;
+            calculationHistory = currentInput + " " + op;
+
+            // 選択中の演算子をハイライト
+            highlightActiveOperator(op);
+
+            updateDisplay();
+        }
+
+        // ===== イコール（計算実行） =====
+        function equals() {
+            if (mode !== "input") return;
+            if (previousValue === null || pendingOperator === null) return;
+
+            if (currentInput.endsWith(".")) {
+                currentInput = currentInput.slice(0, -1);
+            }
+
+            const result = calculate(previousValue, currentInput, pendingOperator);
+
+            calculationHistory = `${previousValue} ${pendingOperator} ${currentInput} =`;
+
+            if (result === "エラー") {
+                handleError();
+                return;
+            }
+
+            currentInput = result;
+            previousValue = null;
+            pendingOperator = null;
+            waitingForNewInput = true;
+
+            highlightActiveOperator(null);
+            updateDisplay();
+        }
+
+        // ===== 計算ロジック =====
+        function calculate(a, b, op) {
+            const numA = parseFloat(a);
+            const numB = parseFloat(b);
+            let result;
+            switch (op) {
+                case "+": result = numA + numB; break;
+                case "-": result = numA - numB; break;
+                case "×": result = numA * numB; break;
+                case "÷":
+                    if (numB === 0) return "エラー";
+                    result = numA / numB;
+                    break;
+                default: return "エラー";
+            }
+            return formatResult(result);
+        }
+
+        function formatResult(num) {
+            if (!isFinite(num) || isNaN(num)) return "エラー";
+            // 浮動小数点の誤差を丸める。位ラベルは「小7」までなので小数7桁に揃える
+            let result = Math.round(num * 1e7) / 1e7;
+            return result.toString();
+        }
+
+        function handleError() {
+            currentInput = "0";
+            previousValue = null;
+            pendingOperator = null;
+            waitingForNewInput = false;
+            calculationHistory = "";
+            highlightActiveOperator(null);
+            // エラー表示を先にセットしてからupdateDisplayを呼ぶ
+            expressionDisplay.classList.add("error");
+            expressionDisplay.textContent = "0で わることは できません";
+            updateDisplay();
+        }
+
+        function clearError() {
+            expressionDisplay.classList.remove("error");
+        }
+
+        function highlightActiveOperator(op) {
+            document.querySelectorAll('.btn-op').forEach(btn => btn.classList.remove('active'));
+            if (op) {
+                const activeBtn = document.querySelector(`.btn-op[data-op="${op}"]`);
+                if (activeBtn) activeBtn.classList.add('active');
+            }
+        }
+
+        // ===== クリア =====
         function clearDisplay() {
             currentInput = "0";
             mode = "input";
             selectedDigitIndex = -1;
             coloredIndices = [];
-            
+            previousValue = null;
+            pendingOperator = null;
+            waitingForNewInput = false;
+            calculationHistory = "";
+
             resultArea.style.display = 'none';
-            
-            // バナーを表示し、結果ボタンを隠す
             document.getElementById('result-actions').style.display = 'none';
             banner.style.display = 'flex';
-            
-            // テキストを戻す（色は updateDisplay で自動調整されます）
             banner.innerHTML = "四捨五入する";
-            
+
+            expressionDisplay.classList.remove("error");
+            highlightActiveOperator(null);
             disableKeypad(false);
             updateDisplay();
         }
 
-        // 桁の位置計算
+        // ===== 位の計算ヘルパー =====
+        // 負の数（先頭が-）に対応するため、signOffsetを考慮した位置計算を行う
         function getPlaceLabelPos(index, dotIndex) {
             if (index < dotIndex) {
                 return dotIndex - 1 - index;
@@ -361,7 +544,6 @@
             return null;
         }
 
-        // 位のラベル取得
         function getPlaceLabel(index, dotIndex) {
             let pos = getPlaceLabelPos(index, dotIndex);
             if (pos !== null) {
@@ -371,7 +553,6 @@
             return '';
         }
 
-        // 指定位置の文字取得
         function getCharByPos(str, pos) {
             let dIdx = str.indexOf('.');
             if (dIdx === -1) dIdx = str.length;
@@ -385,49 +566,58 @@
             return '0';
         }
 
-        // 計算前の状態に戻す関数
+        // ===== 計算前の状態に戻す =====
         function undoCalculation() {
             currentInput = originalInput;
             mode = "input";
             selectedDigitIndex = -1;
             coloredIndices = [];
-            
+
             resultArea.style.display = 'none';
-            
-            // バナーを表示し、結果ボタンを隠す
             document.getElementById('result-actions').style.display = 'none';
             banner.style.display = 'flex';
-            
-            // テキストを戻す
             banner.innerHTML = "四捨五入する";
-            
+
             disableKeypad(false);
             updateDisplay();
         }
 
-        // 画面の数字と位を更新する
+        // ===== 画面の更新 =====
         function updateDisplay() {
             let html = "";
-            let dotIndex = currentInput.indexOf(".");
-            if (dotIndex === -1) dotIndex = currentInput.length;
+
+            // 負の数対応
+            const isNegative = currentInput.startsWith("-");
+            const signOffset = isNegative ? 1 : 0;
+            const workingInput = isNegative ? currentInput.substring(1) : currentInput;
+
+            let dotIndex = workingInput.indexOf(".");
+            if (dotIndex === -1) dotIndex = workingInput.length;
 
             for (let i = 0; i < currentInput.length; i++) {
                 const char = currentInput[i];
-                
+
                 if (char === ".") {
                     html += `
                         <div class="digit-container dot">
                             <div class="digit-value">.</div>
                             <div class="digit-label"></div>
                         </div>`;
+                } else if (char === "-") {
+                    html += `
+                        <div class="digit-container minus">
+                            <div class="digit-value">−</div>
+                            <div class="digit-label"></div>
+                        </div>`;
                 } else {
-                    const label = getPlaceLabel(i, dotIndex);
-                    
+                    const adjustedI = i - signOffset;
+                    const label = getPlaceLabel(adjustedI, dotIndex);
+
                     let selectedClass = "";
                     if (mode === "select" && i === selectedDigitIndex) {
                         selectedClass = "selected";
                     }
-                    
+
                     const selectableClass = (mode === "select") ? "selectable" : "";
                     const clickHandler = (mode === "select") ? `onclick="selectDigit(${i})"` : "";
 
@@ -445,17 +635,21 @@
             }
             display.innerHTML = html;
 
-            // --- 入力状態に応じてバナー（ボタン）の濃さを変える処理 ---
+            // 計算式の履歴を表示（エラー表示中はそのまま残す）
+            if (!expressionDisplay.classList.contains("error")) {
+                expressionDisplay.textContent = calculationHistory;
+            }
+
+            // バナーの状態を入力状況に応じて変更
             if (mode === "input") {
-                if (currentInput === "0" || currentInput === "") {
-                    // 入力がない時は色を薄くする
+                const isEmpty = (currentInput === "0" || currentInput === "");
+                if (isEmpty) {
                     banner.style.backgroundColor = "#d2e0dd";
                     banner.style.color = "#ffffff";
                     banner.style.boxShadow = "none";
                     banner.classList.remove("clickable");
                     banner.style.cursor = "default";
                 } else {
-                    // 入力がある時は色を濃くしてボタンとして目立たせる
                     banner.style.backgroundColor = "#7abfb1";
                     banner.style.color = "#ffffff";
                     banner.style.boxShadow = "0 4px 12px rgba(122, 191, 177, 0.4)";
@@ -465,7 +659,7 @@
             }
         }
 
-        // キーパッドの有効・無効切り替え
+        // ===== キーパッドの有効・無効切り替え =====
         function disableKeypad(disable) {
             const btns = document.querySelectorAll('.keypad button:not(.btn-clear)');
             btns.forEach(btn => {
@@ -480,36 +674,55 @@
             });
         }
 
-        // バナー（テロップ）をタップしたときの処理
+        // ===== バナー（指示）をタップしたときの処理 =====
         function handleBannerClick() {
             if (mode === "input") {
                 if (currentInput === "0" || currentInput === "") return;
-                
+
                 if (currentInput.endsWith(".")) {
                     currentInput = currentInput.slice(0, -1);
                 }
-                
+
+                // 保留中の計算があれば、まず実行する
+                if (previousValue !== null && pendingOperator !== null && !waitingForNewInput) {
+                    const result = calculate(previousValue, currentInput, pendingOperator);
+                    if (result === "エラー") {
+                        handleError();
+                        return;
+                    }
+                    calculationHistory = `${previousValue} ${pendingOperator} ${currentInput} =`;
+                    currentInput = result;
+                    previousValue = null;
+                    pendingOperator = null;
+                    waitingForNewInput = false;
+                    highlightActiveOperator(null);
+                } else if (waitingForNewInput) {
+                    // 演算子を押したけれどまだ次の数字を入力していない場合
+                    previousValue = null;
+                    pendingOperator = null;
+                    waitingForNewInput = false;
+                    highlightActiveOperator(null);
+                }
+
                 mode = "select";
                 selectedDigitIndex = -1;
-                
-                // 指示テロップのデザイン
+
                 banner.innerHTML = "四捨五入する数字をタップしてね";
-                banner.style.backgroundColor = "#fcf5d9"; // 優しい黄色
+                banner.style.backgroundColor = "#fcf5d9";
                 banner.style.color = "#9e7a2b";
                 banner.style.boxShadow = "none";
                 banner.classList.remove("clickable");
                 banner.style.cursor = "default";
-                
+
                 disableKeypad(true);
                 updateDisplay();
 
             } else if (mode === "select") {
                 if (selectedDigitIndex === -1) {
-                    // エラー
                     banner.innerHTML = "⚠️ 数字をタップして選んでね！";
                     banner.style.backgroundColor = "#fceced";
                     banner.style.color = "#d96b6b";
-                    
+
                     banner.classList.add("shake");
                     setTimeout(() => banner.classList.remove("shake"), 300);
                     return;
@@ -521,45 +734,56 @@
             }
         }
 
-        // 桁をタップしたときの処理
+        // ===== 桁をタップしたときの処理 =====
         function selectDigit(index) {
             if (mode !== "select") return;
+
+            const char = currentInput[index];
+            if (char === '.' || char === '-') return; // 「.」や「−」は選べない
+
             selectedDigitIndex = index;
-            
-            // 計算ボタンのデザイン
+
             banner.innerHTML = "👆 ここをタップして計算！";
-            banner.style.backgroundColor = "#f0a875"; // 優しいオレンジ
+            banner.style.backgroundColor = "#f0a875";
             banner.style.color = "#ffffff";
             banner.style.boxShadow = "0 4px 12px rgba(240, 168, 117, 0.4)";
             banner.classList.add("clickable");
             banner.style.cursor = "pointer";
-            
+
             updateDisplay();
         }
 
-        // 四捨五入ロジック
+        // ===== 四捨五入の実行 =====
         function executeRounding() {
-            const char = currentInput[selectedDigitIndex];
-            if (char === '.') return; 
-            
             originalInput = currentInput;
-            let dotIndexForColor = currentInput.indexOf('.');
-            if (dotIndexForColor === -1) dotIndexForColor = currentInput.length;
-            targetPosForColor = getPlaceLabelPos(selectedDigitIndex, dotIndexForColor);
-            
+
+            // 負の数に対応：符号を一旦取り除いて計算
+            const isNegative = currentInput.startsWith("-");
+            const signOffset = isNegative ? 1 : 0;
+            const workingInput = isNegative ? currentInput.substring(1) : currentInput;
+            const adjustedIndex = selectedDigitIndex - signOffset;
+
+            const char = workingInput[adjustedIndex];
+            if (char === '.' || char === undefined) return;
+
+            let dotIndexForColor = workingInput.indexOf('.');
+            if (dotIndexForColor === -1) dotIndexForColor = workingInput.length;
+            targetPosForColor = getPlaceLabelPos(adjustedIndex, dotIndexForColor);
+
             const val = parseInt(char, 10);
-            const carry = val >= 5 ? 1 : 0; 
-            
+            const carry = val >= 5 ? 1 : 0;
+
             if (carry === 1) {
                 resultExplain.innerHTML = `「${val}」は 5以上 だから <b>切り上げ</b>`;
             } else {
                 resultExplain.innerHTML = `「${val}」は 4以下 だから <b>切り捨て</b>`;
             }
-            
-            let leftPart = currentInput.substring(0, selectedDigitIndex); 
+
+            // 切り上げ・切り捨ての処理
+            let leftPart = workingInput.substring(0, adjustedIndex);
             let resArray = [];
             let currentCarry = carry;
-            
+
             for (let i = leftPart.length - 1; i >= 0; i--) {
                 if (leftPart[i] === '.') {
                     resArray.unshift('.');
@@ -576,66 +800,78 @@
             }
             if (currentCarry > 0) resArray.unshift('1');
             let resultLeft = resArray.join('');
-            
+
             let resultRight = "";
-            let dotPassed = currentInput.indexOf('.') !== -1 && selectedDigitIndex > currentInput.indexOf('.');
-            
-            for (let i = selectedDigitIndex; i < currentInput.length; i++) {
-                if (currentInput[i] === '.') {
+            let dotPassed = workingInput.indexOf('.') !== -1 && adjustedIndex > workingInput.indexOf('.');
+
+            for (let i = adjustedIndex; i < workingInput.length; i++) {
+                if (workingInput[i] === '.') {
                     dotPassed = true;
-                    break; 
+                    break;
                 }
                 if (!dotPassed) resultRight += "0";
             }
-            
+
             let finalResult = resultLeft + resultRight;
-            
+
             if (finalResult.includes('.')) {
                 finalResult = finalResult.replace(/(.*\.[0-9]*?[1-9])0+$/, '$1').replace(/\.0+$/, '');
             }
             if (finalResult === "") finalResult = "0";
-            
+
+            // 符号を戻す（結果が0でなければ）
+            if (isNegative && finalResult !== "0" && !/^0+$/.test(finalResult)) {
+                finalResult = "-" + finalResult;
+            }
+
+            // 色付けする桁の計算
             coloredIndices = [];
-            let dotIdxNew = finalResult.indexOf('.');
-            if (dotIdxNew === -1) dotIdxNew = finalResult.length;
-            
+            const finalIsNegative = finalResult.startsWith("-");
+            const finalSignOffset = finalIsNegative ? 1 : 0;
+            const finalWorkingResult = finalIsNegative ? finalResult.substring(1) : finalResult;
+            let dotIdxNew = finalWorkingResult.indexOf('.');
+            if (dotIdxNew === -1) dotIdxNew = finalWorkingResult.length;
+
+            const origIsNegative = originalInput.startsWith("-");
+            const origWorking = origIsNegative ? originalInput.substring(1) : originalInput;
+
             for (let i = 0; i < finalResult.length; i++) {
-                if (finalResult[i] === '.') continue;
-                
-                let pos = getPlaceLabelPos(i, dotIdxNew);
-                
+                if (finalResult[i] === '.' || finalResult[i] === '-') continue;
+
+                const adjustedI = i - finalSignOffset;
+                const pos = getPlaceLabelPos(adjustedI, dotIdxNew);
+
                 if (pos <= targetPosForColor) {
                     coloredIndices.push(i);
                 } else {
-                    let oldChar = getCharByPos(originalInput, pos);
+                    let oldChar = getCharByPos(origWorking, pos);
                     if (oldChar !== finalResult[i]) {
                         coloredIndices.push(i);
                     }
                 }
             }
-            
+
             if (coloredIndices.length === 0) {
                 for (let i = finalResult.length - 1; i >= 0; i--) {
-                    if (finalResult[i] !== '.') {
+                    if (finalResult[i] !== '.' && finalResult[i] !== '-') {
                         coloredIndices.push(i);
                         break;
                     }
                 }
             }
-            
+
             currentInput = finalResult;
             mode = "result";
-            
             selectedDigitIndex = -1;
+            // 計算式履歴は消さずに残す（学習中のコンテキストを保持）
+
             updateDisplay();
-            
+
             resultArea.style.display = "block";
-            
-            // バナーを隠し、2つのアクションボタン（もどす・クリア）を表示する
             banner.style.display = "none";
             document.getElementById('result-actions').style.display = "flex";
         }
-        
+
         updateDisplay();
     </script>
 </body>
